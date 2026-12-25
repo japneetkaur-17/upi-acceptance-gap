@@ -1,0 +1,98 @@
+/// One row per district, with its state benchmark and recommended play for the latest quarter.
+table dim_district
+	lineageTag: a133a001-66df-5dd4-ba8a-cf7a1ed37459
+
+	column district_id
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: c31076ea-7bf1-543d-84a7-2e3566565adb
+		summarizeBy: none
+		sourceColumn: district_id
+
+		annotation SummarizationSetBy = User
+
+	column state
+		dataType: string
+		lineageTag: f9f4c209-80b7-5a03-a555-e568d7b28de9
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = User
+
+	column district
+		dataType: string
+		lineageTag: 4bf8d02b-c63f-5170-af28-27a2a62d2ce1
+		summarizeBy: none
+		sourceColumn: district
+
+		annotation SummarizationSetBy = User
+
+	column play
+		dataType: string
+		lineageTag: 878eb979-dead-5242-94d8-bab445d5dbce
+		summarizeBy: none
+		sourceColumn: play
+
+		annotation SummarizationSetBy = User
+
+	column state_txns_per_user
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: 49c9b84b-ff74-5231-a593-f3bf14a0f524
+		summarizeBy: none
+		sourceColumn: state_txns_per_user
+
+		annotation SummarizationSetBy = User
+
+	column state_merchant_density
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: aa84520a-a939-543d-84d2-549b892555cf
+		summarizeBy: none
+		sourceColumn: state_merchant_density
+
+		annotation SummarizationSetBy = User
+
+	column usage_gap_txns
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: 47a269ef-ddda-5b3c-98fb-6cc2f27f94f7
+		summarizeBy: none
+		sourceColumn: usage_gap_txns
+
+		annotation SummarizationSetBy = User
+
+	column district_label
+		dataType: string
+		lineageTag: 4a44d739-f6d4-5c73-9276-95dfc8fc967c
+		summarizeBy: none
+		sourceColumn: district_label
+
+		annotation SummarizationSetBy = User
+
+	partition dim_district = m
+		mode: import
+		source =
+				let
+				    Folder = if Text.EndsWith(DataFolder, "\") then DataFolder else DataFolder & "\",
+				    Source = Csv.Document(File.Contents(Folder & "dim_district.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"district_id"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"district_id", Int64.Type}, {"state", type text}, {"district", type text}}, "en-US"),
+				    PlaySource = Csv.Document(File.Contents(Folder & "district_play_latest.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    PlayHeaders = Table.PromoteHeaders(PlaySource, [PromoteAllScalars = true]),
+				    PlayTyped = Table.TransformColumnTypes(PlayHeaders, {{"district_id", Int64.Type}, {"play", type text}, {"state_txns_per_user", type number}, {"state_merchant_density", type number}, {"usage_gap_txns", type number}}, "en-US"),
+				    Joined = Table.NestedJoin(Typed, {"district_id"}, PlayTyped, {"district_id"}, "Play", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Joined, "Play", {"play", "state_txns_per_user", "state_merchant_density", "usage_gap_txns"}),
+				    NoPlay = Table.ReplaceValue(Expanded, null, "Not analysed (very small)", Replacer.ReplaceValue, {"play"}),
+				    Label = Table.AddColumn(NoPlay, "district_label", each [district] & ", " & [state], type text)
+				in
+				    Label
+
+	annotation PBI_ResultType = Table
+

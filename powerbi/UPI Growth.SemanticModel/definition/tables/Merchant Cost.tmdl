@@ -1,0 +1,27 @@
+/// What-if input. The default is a placeholder, not a real company cost.
+table 'Merchant Cost'
+	lineageTag: 01cf8a97-f41e-581a-84ec-4f287ae7f72b
+
+	measure 'Merchant Cost Value' = SELECTEDVALUE('Merchant Cost'[Cost per merchant], 300)
+		formatString: "₹"#,0
+		lineageTag: 90006aa8-a419-5b21-91ec-b0e977233d84
+
+	column 'Cost per merchant'
+		formatString: 0
+		lineageTag: 31c75f0a-35c4-5307-b183-9a830073fdc7
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Merchant Cost' = calculated
+		mode: import
+		source = GENERATESERIES(10, 1000, 10)
+
+	annotation PBI_Id = 9eb55752e0155076b4f1e2fef6a21773
+

@@ -1,0 +1,7 @@
+method,item,item_order,payments_per_quarter,ci_low,ci_high
+"Districts, all payments",Average merchant,1,782.3179758577388,,
+"Districts, all payments",Next merchant,2,73.44703330881923,35.10091953169145,125.38399572160228
+"Districts, all payments",Next user,3,49.405146437704616,40.991094498923246,60.31998755970423
+"States, shop payments",Average merchant,1,502.1663068538936,,
+"States, shop payments",Next merchant,2,254.3211856808601,135.67639306773933,372.9659782939809
+"States, shop payments",Next user,3,48.45412878501457,,

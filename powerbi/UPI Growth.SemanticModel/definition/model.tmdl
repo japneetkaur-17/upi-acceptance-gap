@@ -1,0 +1,20 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-IN
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder","dim_district","dim_quarter","fact_district_quarter","model_results"]
+
+ref table dim_district
+ref table dim_quarter
+ref table fact_district_quarter
+ref table model_results
+ref table 'Merchant Cost'
+ref table 'User Cost'
+ref table Measures
+

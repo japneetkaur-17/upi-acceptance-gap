@@ -1,0 +1,7 @@
+test,kind,failures
+Duplicate district-quarters,hard,0
+Negative or zero users,hard,0
+Quarters where district transactions differ from the published national total by >0.01%,hard,0
+Latest-quarter districts with a missing metric,hard,0
+Older district-quarters with no merchant record,info,1885
+Merchant count fell >2% in a quarter (impossible for a life-to-date count),info,104

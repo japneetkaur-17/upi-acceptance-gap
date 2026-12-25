@@ -1,0 +1,27 @@
+/// What-if input. The default is a placeholder, not a real company cost.
+table 'User Cost'
+	lineageTag: 73bf9e6c-802c-54da-9b00-dee292d9e614
+
+	measure 'User Cost Value' = SELECTEDVALUE('User Cost'[Cost per user], 100)
+		formatString: "₹"#,0
+		lineageTag: 9c28bcb5-1a3c-5233-9876-cec6bf806282
+
+	column 'Cost per user'
+		formatString: 0
+		lineageTag: 87340625-f391-52f3-bd34-5968ee1c3e5f
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'User Cost' = calculated
+		mode: import
+		source = GENERATESERIES(10, 500, 10)
+
+	annotation PBI_Id = 709b5b9a26ba506e9cd363f8c175c45a
+

@@ -1,0 +1,136 @@
+// All measures in the Power BI model (UPI Growth.pbip). Same KPI definitions as sql/03_metrics.sql.
+
+// Last quarter in the current filter. On a chart by quarter, this is that point's own quarter.
+Latest Quarter =
+MAX ( dim_quarter[quarter_id] )
+
+// Running total at the latest quarter in view, so it is never added across quarters.
+Registered Users =
+VAR q = [Latest Quarter]
+RETURN
+    CALCULATE ( SUM ( fact_district_quarter[registered_users] ), dim_quarter[quarter_id] = q )
+
+// Running total at the latest quarter in view.
+Registered Merchants =
+VAR q = [Latest Quarter]
+RETURN
+    CALCULATE ( SUM ( fact_district_quarter[registered_merchants] ), dim_quarter[quarter_id] = q )
+
+// Payments in the latest quarter in view.
+Payments =
+VAR q = [Latest Quarter]
+RETURN
+    CALCULATE ( SUM ( fact_district_quarter[txn_count] ), dim_quarter[quarter_id] = q )
+
+// Payments per registered user in the quarter.
+Payments per User =
+DIVIDE ( [Payments], [Registered Users] )
+
+// Merchant coverage.
+Merchants per 1000 Users =
+1000 * DIVIDE ( [Registered Merchants], [Registered Users] )
+
+// All payments divided by registered merchants. An average, not the value of one more merchant.
+Payments per Merchant =
+DIVIDE ( [Payments], [Registered Merchants] )
+
+// Change against the same quarter last year.
+Payments per User YoY % =
+VAR q = [Latest Quarter]
+VAR prevPayments =
+    CALCULATE (
+        SUM ( fact_district_quarter[txn_count] ),
+        REMOVEFILTERS ( dim_quarter ),
+        dim_quarter[quarter_id] = q - 4
+    )
+VAR prevUsers =
+    CALCULATE (
+        SUM ( fact_district_quarter[registered_users] ),
+        REMOVEFILTERS ( dim_quarter ),
+        dim_quarter[quarter_id] = q - 4
+    )
+VAR prev = DIVIDE ( prevPayments, prevUsers )
+RETURN
+    DIVIDE ( [Payments per User] - prev, prev )
+
+// Leaves out 45 very small districts.
+Districts Analysed =
+CALCULATE (
+    COUNTROWS ( dim_district ),
+    NOT ( ISBLANK ( dim_district[state_txns_per_user] ) )
+)
+
+// Extra payments a quarter, in millions, if districts below their state median reached it. Latest quarter only.
+Usage Gap (mn) =
+DIVIDE ( SUM ( dim_district[usage_gap_txns] ), 1000000 )
+
+// Size of the prize against all payments in view.
+Usage Gap % of Payments =
+DIVIDE ( SUM ( dim_district[usage_gap_txns] ), [Payments] )
+
+// 100% means equal to the median district in the same state. Works for one district at a time.
+Usage vs State =
+DIVIDE ( [Payments per User], SELECTEDVALUE ( dim_district[state_txns_per_user] ) )
+
+// 100% means equal to the median district in the same state. Works for one district at a time.
+Merchant Density vs State =
+DIVIDE ( [Merchants per 1000 Users], SELECTEDVALUE ( dim_district[state_merchant_density] ) )
+
+// Benchmark used for the district.
+State Median Payments per User =
+SELECTEDVALUE ( dim_district[state_txns_per_user] )
+
+// Average and next merchant or user, from the regression.
+Payments per Quarter =
+SUM ( model_results[payments_per_quarter] )
+
+// Users win when a merchant costs more than this many times a user.
+Break-even, District Method =
+DIVIDE (
+    CALCULATE (
+    SUM ( model_results[payments_per_quarter] ),
+    REMOVEFILTERS ( model_results ),
+    model_results[method] = "Districts, all payments",
+    model_results[item] = "Next merchant"
+),
+    CALCULATE (
+    SUM ( model_results[payments_per_quarter] ),
+    REMOVEFILTERS ( model_results ),
+    model_results[method] = "Districts, all payments",
+    model_results[item] = "Next user"
+)
+)
+
+// Users win when a merchant costs more than this many times a user.
+Break-even, State Method =
+DIVIDE (
+    CALCULATE (
+    SUM ( model_results[payments_per_quarter] ),
+    REMOVEFILTERS ( model_results ),
+    model_results[method] = "States, shop payments",
+    model_results[item] = "Next merchant"
+),
+    CALCULATE (
+    SUM ( model_results[payments_per_quarter] ),
+    REMOVEFILTERS ( model_results ),
+    model_results[method] = "States, shop payments",
+    model_results[item] = "Next user"
+)
+)
+
+// What one merchant costs compared with one user.
+Cost Ratio =
+DIVIDE ( [Merchant Cost Value], [User Cost Value] )
+
+// Decides only when both methods agree.
+Decision =
+VAR ratio = [Cost Ratio]
+VAR low = MIN ( [Break-even, District Method], [Break-even, State Method] )
+VAR high = MAX ( [Break-even, District Method], [Break-even, State Method] )
+RETURN
+    SWITCH (
+        TRUE (),
+        ratio < low, "Sign up merchants",
+        ratio > high, "Gain users",
+        "Run the pilot"
+    )

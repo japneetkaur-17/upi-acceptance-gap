@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Next QR Code: UPI growth decision dashboard</title>
+<meta name="description" content="Should a UPI app add merchants or activate users? Analysis of 744 Indian districts, 2018 to 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--page:#f4f5f3;--card:#fff;--ink:#191919;--ink2:#5c5f5b;--line:#dfe1dc;--c1:#257de0;--c2:#f47230;--c3:#00b894;--mute:#a9ada6;--soft:#eaf2fc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101110;--card:#191919;--ink:#efefef;--ink2:#a3a6a1;--line:#30322f;--c1:#338ced;--c2:#e76624;--c3:#00a888;--mute:#6d706a;--soft:#17283b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:40px 20px 64px}
+h1{font:600 clamp(30px,5vw,50px)/1.08 "IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:0 0 16px;max-width:20ch;text-wrap:balance}
+h2{font-size:21px;line-height:1.3;margin:0 0 4px;font-weight:600;text-wrap:balance}
+p{margin:0 0 12px}.lead{font-size:18px;max-width:66ch}.note{color:var(--ink2);font-size:14px;max-width:76ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;margin-top:18px;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two>section{margin-top:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:28px;border-top:2px solid var(--ink);padding-top:16px}
+.kpis b{display:block;font-size:30px;line-height:1.15;font-weight:600}.kpis span{color:var(--ink2);font-size:14px;display:block}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--ink2);font:12px "IBM Plex Sans",system-ui,sans-serif}svg text.v{fill:var(--ink);font-weight:600;font-size:14px}
+.grid{stroke:var(--line);stroke-width:1}
+.controls{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0;align-items:end}
+label{font-size:14px;color:var(--ink2);display:grid;gap:4px}
+select,input[type=search],input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:6px;padding:8px 10px;min-height:42px;max-width:100%}
+:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:8px 0}.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.tw{overflow:auto;max-height:470px;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{white-space:normal}th:nth-child(-n+2),td:nth-child(-n+2),th:last-child,td:last-child{text-align:left}
+td:nth-child(-n+2){white-space:normal;min-width:110px;max-width:170px}th{position:sticky;top:0;background:var(--card);padding:0}th button{all:unset;cursor:pointer;padding:10px 9px;white-space:normal;font-weight:600;color:var(--ink2);display:block}th button:focus-visible{outline:2px solid var(--c1);outline-offset:-2px}th[aria-sort] button{color:var(--ink)}
+.verdict{background:var(--soft);border-radius:8px;padding:14px 16px;margin-top:14px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:6px;max-width:250px;opacity:0;z-index:9}
+a{color:var(--c1)}ol{padding-left:22px;margin:8px 0}li{margin-bottom:8px;max-width:76ch}
+@media(max-width:800px){.two{grid-template-columns:1fr;gap:0}.kpis{grid-template-columns:1fr 1fr}section{padding:16px}main{padding-top:26px}}
+</style>
+</head>
+<body><main>
+<h1>One more QR code is worth less than the average suggests</h1>
+<p class="lead">A UPI app has a limited field budget. Should it sign up more merchants, or get more people paying? I tested this on 744 Indian districts, using PhonePe data from 2018 to September 2026.</p>
+<div class="kpis" id="kpis"></div>
+<div class="two">
+<section><h2>Merchant coverage peaked in 2022</h2><p class="note">Registered merchants per 1,000 users. Part of the early 2023 drop is a correction to the register; the slide after it is not.</p><div id="t1"></div></section>
+<section><h2>Payments per user kept climbing anyway</h2><p class="note">Payments per registered user, per quarter</p><div id="t2"></div></section>
+</div>
+<section><h2>Averages hide what the next merchant adds</h2><p class="note">Payments per quarter. "Next" is the extra payments linked to one more merchant or user over three years. Lines show the 95% range. The two methods disagree on how much less a new merchant adds, but both put it below the average.</p><div id="mg"></div></section>
+<section><h2>Where should the next rupee go?</h2><p class="note">Enter your own costs. The starting values are placeholders, not real company costs.</p>
+<div class="controls"><label>Cost to sign up one merchant (₹)<input type="number" id="cm" min="1" value="300"></label><label>Cost to gain one user (₹)<input type="number" id="cu" min="1" value="100"></label></div>
+<div class="verdict" id="verdict" aria-live="polite"></div></section>
+<section><h2>What each district needs</h2><p class="note">Each dot is a district compared with the median of its own state, where 100 is equal to the state median. Dot size shows users.</p>
+<div class="controls"><label>State<select id="st"></select></label><label>Play<select id="pl"></select></label><label>Find a district<input type="search" id="q" placeholder="e.g. Patiala"></label></div>
+<div class="legend" id="lg"></div><div id="sc"></div><p class="note" id="cnt" aria-live="polite"></p>
+<div class="tw"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div></section>
+<section><h2>Does the finding hold up?</h2><p class="note">Percentage growth in payments linked to 1% growth in merchants. If the next merchant matched the average, every dot would sit at 1.0.</p><div id="fp"></div>
+<p class="note" style="margin-top:12px">The placebo row should be zero. It is slightly negative: districts that grew slowly before 2023 gained more merchants afterwards. So this is an association, not proof of cause, and a randomised pilot is the right next step.</p></section>
+<section><h2>What I would recommend</h2><ol id="rec"></ol></section>
+<section><h2>Limits</h2><ol><li>This covers PhonePe only, not all UPI apps. Low usage can mean a rival app is stronger there, which is likely in places such as Mumbai.</li><li>The merchant figure counts everyone ever registered, not merchants who are active today.</li><li>"Payments per merchant" divides all payments by merchants, because PhonePe publishes shop payments separately only by state. The state method covers only 30 states. It leaves out Manipur, where the internet was shut down in the starting quarter; including it raises the merchant effect sharply.</li><li>The analysis leaves out 45 very small districts, where ratios swing too much.</li></ol>
+<p class="note">Data: <a href="https://github.com/PhonePe/pulse">PhonePe Pulse</a>, release of 30 November 2026, under CDLA-Permissive-2.0. Independent student project, not affiliated with PhonePe. By Japneet Kaur · <a href="https://github.com/japneetkaur-17">GitHub</a> · <a href="https://linkedin.com/in/japneet-kaur-3b3252313">LinkedIn</a></p></section>
+</main><div id="tip" role="status"></div>
+<script>
+const D=/*DATA*/;
+const R=D.res,S=R.state_method,$=i=>document.getElementById(i),f=(x,d=0)=>x.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),esc=s=>s.replace(/&/g,'&amp;');
+const COL={'Activate users':'var(--c1)','Test merchants first':'var(--c2)','Watch capacity':'var(--c3)','Maintain':'var(--mute)','Too few peers':'var(--mute)'};
+const tip=$('tip');function show(e,h){tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,x=Math.min(innerWidth-w-8,Math.max(8,e.clientX+14));tip.style.left=x+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+'px'}function hide(){tip.style.opacity=0}
+$('kpis').innerHTML=[[f(R.avg_txns_per_merchant),'payments per merchant, on average'],[f(R.marginal_txns_per_merchant),'extra payments linked to one more merchant (district method)'],[f(R.breakeven_ratio,1)+'× to '+f(S.breakeven_ratio,1)+'×','merchant cost relative to a user where the best choice flips'],[D.top20+'%','of the activation gap sits in 20 districts']].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+function line(id,key,peak){const W=500,H=210,L=34,B=24,T=22,a=D.trend,mx=Math.max(...a.map(r=>r[key]))*1.08,x=i=>L+i*(W-L-34)/(a.length-1),y=v=>H-B-v/mx*(H-B-T);let s='';
+for(let k=0;k<=4;k++){const v=k*20;if(v<=mx)s+=`<line class="grid" x1="${L}" x2="${W-34}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`}
+a.forEach((r,i)=>{if(r.l.endsWith('Q1')&&+r.l.slice(0,4)%2==0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${r.l.slice(0,4)}</text>`});
+s+=`<polyline fill="none" stroke="var(--c1)" stroke-width="2" points="${a.map((r,i)=>x(i)+','+y(r[key])).join(' ')}"/>`;
+const pts=[a.length-1];if(peak)pts.push(a.reduce((m,r,i)=>r[key]>a[m][key]?i:m,0));pts.forEach(i=>s+=`<circle cx="${x(i)}" cy="${y(a[i][key])}" r="4" fill="var(--c1)" stroke="var(--card)" stroke-width="2"/><text class="v" x="${x(i)+(i==a.length-1?7:0)}" y="${y(a[i][key])+(i==a.length-1?5:-9)}" text-anchor="${i==a.length-1?'start':'middle'}">${f(a[i][key],i==a.length-1?0:0)}</text>`);
+s+=`<line class="cr" y1="${T}" y2="${H-B}" stroke="var(--ink2)" opacity="0"/><rect x="${L}" y="0" width="${W-L-34}" height="${H-B}" fill="transparent"/>`;
+$(id).innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quarterly line chart ending at ${f(a.at(-1)[key],1)}">${s}</svg>`;const g=$(id).firstChild,c=g.querySelector('.cr');g.querySelector('rect').onpointermove=e=>{const b=g.getBoundingClientRect(),i=Math.max(0,Math.min(a.length-1,Math.round(((e.clientX-b.left)/b.width*W-L)/(W-L-34)*(a.length-1))));c.setAttribute('x1',x(i));c.setAttribute('x2',x(i));c.setAttribute('opacity',.6);show(e,`${a[i].l}<br><b>${f(a[i][key],1)}</b>`)};g.querySelector('rect').onpointerleave=()=>{c.setAttribute('opacity',0);hide()}}
+line('t1','d',true);line('t2','u');
+const narrow=innerWidth<640;
+(()=>{const W=narrow?380:1040,L=narrow?112:150,rows=[['All payments, districts'],['Average merchant',R.avg_txns_per_merchant],['Next merchant',R.marginal_txns_per_merchant,R.marginal_merchant_ci],['Next user',R.marginal_txns_per_user,R.marginal_user_ci],['Shop payments, states'],['Average merchant',S.avg_retail_per_merchant],['Next merchant',S.marginal_per_merchant,S.ci.map(v=>v*S.avg_retail_per_merchant)],['Next user',S.marginal_per_user]],x=v=>L+v/800*(W-L-44);let s='';rows.forEach((r,i)=>{const y=i*31+(i>3?12:0);if(r.length==1){s+=`<text x="0" y="${y+15}" style="font-size:13px;font-weight:600;fill:var(--ink)">${r[0]}</text>`;return}s+=`<text x="${L-10}" y="${y+15}" text-anchor="end" style="font-size:13px;fill:var(--ink)">${r[0]}</text><rect x="${L}" y="${y}" width="${Math.max(3,x(r[1])-L)}" height="20" rx="4" fill="${r[0][0]=='N'?'var(--c1)':'var(--mute)'}"/>`;let e=x(r[1]);if(r[2]){s+=`<line x1="${x(r[2][0])}" x2="${x(r[2][1])}" y1="${y+10}" y2="${y+10}" stroke="var(--ink)" stroke-width="2"/>`;e=x(r[2][1])}s+=`<text class="v" x="${e+8}" y="${y+15}">${f(r[1])}${r[2]&&!narrow?` (${f(r[2][0])} to ${f(r[2][1])})`:''}</text>`});$('mg').innerHTML=`<svg viewBox="0 0 ${W} 262" role="img" aria-label="Average and next merchant and user compared">${s}</svg>`})();
+function calc(){const m=+$('cm').value,u=+$('cu').value;if(!(m>0&&u>0)){$('verdict').textContent='Enter a cost above zero for both.';return}const r=m/u,lo=R.breakeven_ratio,hi=S.breakeven_ratio,L=1e5;const t=r<lo?'Sign up merchants. Both methods agree.':r>hi?'Gain users. Both methods agree.':'The two methods disagree. Run the pilot before committing budget.';
+$('verdict').innerHTML=`<b>${t}</b><br>A merchant costs ${f(r,1)}× a user here. Users win above ${f(lo,1)}× in the district method, and above ${f(hi,1)}× in the state method.<br>₹1 lakh is linked to these extra payments a quarter: districts, ${f(L/m*R.marginal_txns_per_merchant)} through merchants or ${f(L/u*R.marginal_txns_per_user)} through users; states, ${f(L/m*S.marginal_per_merchant)} or ${f(L/u*S.marginal_per_user)}.`}$('cm').oninput=$('cu').oninput=calc;calc();
+const P=D.plays;$('st').innerHTML='<option value="">All states</option>'+[...new Set(D.dist.map(r=>r[0]))].map(s=>`<option>${esc(s)}</option>`).join('');$('pl').innerHTML='<option value="">All plays</option>'+P.map(p=>`<option>${p}</option>`).join('');
+$('lg').innerHTML=['Activate users: merchants are there, usage is low','Test merchants first: both are low','Watch capacity: usage is high, merchants are thin','Maintain: both are high (grey also marks states with too few districts to compare)'].map(t=>`<span><i style="background:${COL[t.split(':')[0]]}"></i>${t}</span>`).join('');
+const H=['State','District','Users (mn)','Payments per user','State median','Merchants per 1,000','Gap (mn payments)','Play'];let sort=6,dir=-1;$('hd').innerHTML=H.map((h,i)=>`<th scope="col"><button data-i="${i}">${h}</button></th>`).join('');
+function draw(){const s=$('st').value,p=$('pl').value,q=$('q').value.trim().toLowerCase();let a=D.dist.filter(r=>(!s||r[0]==s)&&(!p||r[7]==p)&&(!q||r[1].toLowerCase().includes(q)));
+const W=narrow?380:1040,Ht=narrow?340:430,L=40,B=40,T=8,x=v=>L+Math.min(v,180)/180*(W-L-10),y=v=>Ht-B-Math.min(v,240)/240*(Ht-B-T);let g='';[0,50,100,150].forEach(v=>g+=`<text x="${x(v)}" y="${Ht-B+18}" text-anchor="middle">${v}</text>`);[0,50,100,150,200].forEach(v=>g+=`<line class="grid" x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`);
+g+=`<line x1="${x(100)}" x2="${x(100)}" y1="${T}" y2="${Ht-B}" stroke="var(--ink2)"/><line x1="${L}" x2="${W-10}" y1="${y(100)}" y2="${y(100)}" stroke="var(--ink2)"/><text x="${W-10}" y="${Ht-4}" text-anchor="end">Merchant density vs state median →</text><text x="${L+6}" y="${T+10}">↑ Payments per user vs state median</text>`;
+[...a].sort((m,n)=>n[2]-m[2]).forEach(r=>{g+=`<circle data-k="${D.dist.indexOf(r)}" cx="${x(r[9]*100)}" cy="${y(r[8]*100)}" r="${Math.max(4,Math.sqrt(r[2])*5)}" fill="${COL[r[7]]}" fill-opacity=".72" stroke="var(--card)" stroke-width="1"/>`});
+$('sc').innerHTML=`<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Scatter of ${a.length} districts; the table below holds the same data">${g}</svg>`;
+$('cnt').textContent=a.length?`${a.length} districts shown, with a combined gap of ${f(a.reduce((t,r)=>t+r[6],0))} million payments a quarter.`:'No districts match. Clear a filter to see more.';
+a.sort((m,n)=>(typeof m[sort]=='string'?m[sort].localeCompare(n[sort]):m[sort]-n[sort])*dir);document.querySelectorAll('#hd th').forEach((t,i)=>i==sort?t.setAttribute('aria-sort',dir>0?'ascending':'descending'):t.removeAttribute('aria-sort'));
+$('tb').innerHTML=a.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${f(r[2],2)}</td><td>${f(r[3],1)}</td><td>${f(r[4],1)}</td><td>${f(r[5],1)}</td><td>${f(r[6],1)}</td><td>${r[7]}</td></tr>`).join('')}
+$('sc').onpointermove=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==null)return hide();const r=D.dist[k];show(e,`<b>${esc(r[1])}</b>, ${esc(r[0])}<br>${f(r[3],1)} payments per user (state ${f(r[4],1)})<br>${f(r[5],1)} merchants per 1,000<br>${r[7]}`)};$('sc').onpointerleave=hide;
+$('hd').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;dir=+i==sort?-dir:(i<2||i==7?1:-1);sort=+i;draw()};['st','pl','q'].forEach(i=>$(i).oninput=draw);draw();
+(()=>{const W=narrow?380:1040,L=narrow?176:330,a=D.tests,h=26,lo=-.3,hi=1.05,x=v=>L+(v-lo)/(hi-lo)*(W-L-14),Ht=a.length*h+30;let s='';[0,.5,1].forEach(v=>s+=`<line x1="${x(v)}" x2="${x(v)}" y1="0" y2="${Ht-24}" ${v==1?'stroke="var(--c2)" stroke-width="2"':v?'class="grid"':'stroke="var(--ink2)"'}/><text x="${x(v)}" y="${Ht-6}" text-anchor="middle">${v==1&&!narrow?'1.0 = average':v.toFixed(1)}</text>`);
+a.forEach((r,i)=>{const y=14+i*h,n=narrow?r.short:r.test;s+=`<text x="${L-10}" y="${y+4}" text-anchor="end" style="fill:var(--ink);font-size:${narrow?12:13}px;${i?'':'font-weight:600'}">${n}</text><line x1="${x(r.lo)}" x2="${x(r.hi)}" y1="${y}" y2="${y}" stroke="var(--c1)" stroke-width="2"/><circle cx="${x(r.e)}" cy="${y}" r="5" fill="var(--c1)" stroke="var(--card)" stroke-width="2"/><rect data-i="${i}" x="0" y="${y-13}" width="${W}" height="26" fill="transparent"/>`});$('fp').innerHTML=`<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Merchant elasticity across ${a.length} tests">${s}</svg>`;
+$('fp').onpointermove=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i==null)return hide();const r=a[i];show(e,`${r.test}<br><b>${r.e.toFixed(2)}</b> (${r.lo.toFixed(2)} to ${r.hi.toFixed(2)})<br>${r.n} districts`)};$('fp').onpointerleave=hide})();
+$('rec').innerHTML=[`Stop using payments per merchant to justify QR budgets. It overstates the next merchant by between ${f(S.avg_retail_per_merchant/S.marginal_per_merchant)} and ${f(R.avg_txns_per_merchant/R.marginal_txns_per_merchant)} times, depending on the method.`,`Compare costs before choosing. Merchants win if one costs less than ${f(R.breakeven_ratio,1)}× a user, and users win above ${f(S.breakeven_ratio,1)}×. In between, the data can't decide.`,`Start activation in 20 districts. They hold ${D.top20}% of the ${f(R.activate_gap/1e6)} million payment gap across ${R.activate_districts} "Activate users" districts.`,`Don't wait for low-usage districts to catch up. The typical one closed none of its gap in a year.`,`Run a one-year pilot on 30 matched pairs of districts. It could detect a lift of about ${(R.pilot.min_detectable_lift['30']*100).toFixed(1)}%.`].map(t=>`<li>${t}</li>`).join('');
+</script></body></html>

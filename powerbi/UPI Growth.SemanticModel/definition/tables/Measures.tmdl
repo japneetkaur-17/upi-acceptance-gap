@@ -1,0 +1,205 @@
+/// All report measures, one definition per KPI, matching sql/03_metrics.sql.
+table Measures
+	lineageTag: f17fac86-51af-5a57-aea0-797dc92a8b9d
+
+	/// Last quarter in the current filter. On a chart by quarter, this is that point's own quarter.
+	measure 'Latest Quarter' =
+			MAX ( dim_quarter[quarter_id] )
+		formatString: 0
+		displayFolder: 1 Base
+		lineageTag: 7d9fc785-7df8-51db-be62-471fd43c7468
+
+	/// Running total at the latest quarter in view, so it is never added across quarters.
+	measure 'Registered Users' =
+			VAR q = [Latest Quarter]
+			RETURN
+			    CALCULATE ( SUM ( fact_district_quarter[registered_users] ), dim_quarter[quarter_id] = q )
+		formatString: #,0
+		displayFolder: 1 Base
+		lineageTag: da23063a-b33d-5860-b4d8-1e9193810abb
+
+	/// Running total at the latest quarter in view.
+	measure 'Registered Merchants' =
+			VAR q = [Latest Quarter]
+			RETURN
+			    CALCULATE ( SUM ( fact_district_quarter[registered_merchants] ), dim_quarter[quarter_id] = q )
+		formatString: #,0
+		displayFolder: 1 Base
+		lineageTag: 7715ed69-1f9b-5cf9-9069-64f339522e14
+
+	/// Payments in the latest quarter in view.
+	measure Payments =
+			VAR q = [Latest Quarter]
+			RETURN
+			    CALCULATE ( SUM ( fact_district_quarter[txn_count] ), dim_quarter[quarter_id] = q )
+		formatString: #,0
+		displayFolder: 1 Base
+		lineageTag: 509f1636-1903-5857-b92a-e2e09e1b5f6c
+
+	/// Payments per registered user in the quarter.
+	measure 'Payments per User' =
+			DIVIDE ( [Payments], [Registered Users] )
+		formatString: #,0.0
+		displayFolder: 2 KPIs
+		lineageTag: 59c234e3-3f19-5c58-a839-a90b394f5509
+
+	/// Merchant coverage.
+	measure 'Merchants per 1000 Users' =
+			1000 * DIVIDE ( [Registered Merchants], [Registered Users] )
+		formatString: #,0.0
+		displayFolder: 2 KPIs
+		lineageTag: fef9cfba-adee-5477-afb7-8f08f8dc761c
+
+	/// All payments divided by registered merchants. An average, not the value of one more merchant.
+	measure 'Payments per Merchant' =
+			DIVIDE ( [Payments], [Registered Merchants] )
+		formatString: #,0
+		displayFolder: 2 KPIs
+		lineageTag: 54d66efa-49a6-5e25-9c88-e8ce321bd05d
+
+	/// Change against the same quarter last year.
+	measure 'Payments per User YoY %' =
+			VAR q = [Latest Quarter]
+			VAR prevPayments =
+			    CALCULATE (
+			        SUM ( fact_district_quarter[txn_count] ),
+			        REMOVEFILTERS ( dim_quarter ),
+			        dim_quarter[quarter_id] = q - 4
+			    )
+			VAR prevUsers =
+			    CALCULATE (
+			        SUM ( fact_district_quarter[registered_users] ),
+			        REMOVEFILTERS ( dim_quarter ),
+			        dim_quarter[quarter_id] = q - 4
+			    )
+			VAR prev = DIVIDE ( prevPayments, prevUsers )
+			RETURN
+			    DIVIDE ( [Payments per User] - prev, prev )
+		formatString: 0.0%
+		displayFolder: 2 KPIs
+		lineageTag: 3f18b0ce-7a48-57b6-ae1a-7523c16a442b
+
+	/// Leaves out 45 very small districts.
+	measure 'Districts Analysed' =
+			CALCULATE (
+			    COUNTROWS ( dim_district ),
+			    NOT ( ISBLANK ( dim_district[state_txns_per_user] ) )
+			)
+		formatString: #,0
+		displayFolder: 3 Districts
+		lineageTag: 886657c5-8075-5ca2-99bf-bddaafd14a0c
+
+	/// Extra payments a quarter, in millions, if districts below their state median reached it. Latest quarter only.
+	measure 'Usage Gap (mn)' =
+			DIVIDE ( SUM ( dim_district[usage_gap_txns] ), 1000000 )
+		formatString: #,0.0
+		displayFolder: 3 Districts
+		lineageTag: ebe516aa-3d05-57bd-9de5-204b8f7d6186
+
+	/// Size of the prize against all payments in view.
+	measure 'Usage Gap % of Payments' =
+			DIVIDE ( SUM ( dim_district[usage_gap_txns] ), [Payments] )
+		formatString: 0.0%
+		displayFolder: 3 Districts
+		lineageTag: e179371f-9b4a-5ec4-99ca-e2deedd97426
+
+	/// 100% means equal to the median district in the same state. Works for one district at a time.
+	measure 'Usage vs State' =
+			DIVIDE ( [Payments per User], SELECTEDVALUE ( dim_district[state_txns_per_user] ) )
+		formatString: 0%
+		displayFolder: 3 Districts
+		lineageTag: a5bc210d-b8a3-56ca-a78a-d371907b8278
+
+	/// 100% means equal to the median district in the same state. Works for one district at a time.
+	measure 'Merchant Density vs State' =
+			DIVIDE ( [Merchants per 1000 Users], SELECTEDVALUE ( dim_district[state_merchant_density] ) )
+		formatString: 0%
+		displayFolder: 3 Districts
+		lineageTag: 1e4f365b-906d-5c59-bc0b-808967ed1645
+
+	/// Benchmark used for the district.
+	measure 'State Median Payments per User' =
+			SELECTEDVALUE ( dim_district[state_txns_per_user] )
+		formatString: #,0.0
+		displayFolder: 3 Districts
+		lineageTag: 36dfbcb6-8970-5bbc-bccd-928da904041f
+
+	/// Average and next merchant or user, from the regression.
+	measure 'Payments per Quarter' =
+			SUM ( model_results[payments_per_quarter] )
+		formatString: #,0
+		displayFolder: 4 Decision
+		lineageTag: 396b686c-4280-536f-93cd-b8b9d7c3ac66
+
+	/// Users win when a merchant costs more than this many times a user.
+	measure 'Break-even, District Method' =
+			DIVIDE (
+			    CALCULATE (
+			    SUM ( model_results[payments_per_quarter] ),
+			    REMOVEFILTERS ( model_results ),
+			    model_results[method] = "Districts, all payments",
+			    model_results[item] = "Next merchant"
+			),
+			    CALCULATE (
+			    SUM ( model_results[payments_per_quarter] ),
+			    REMOVEFILTERS ( model_results ),
+			    model_results[method] = "Districts, all payments",
+			    model_results[item] = "Next user"
+			)
+			)
+		formatString: 0.0"×"
+		displayFolder: 4 Decision
+		lineageTag: ba4dbce9-bfd8-5e97-a9a5-a571ed77a458
+
+	/// Users win when a merchant costs more than this many times a user.
+	measure 'Break-even, State Method' =
+			DIVIDE (
+			    CALCULATE (
+			    SUM ( model_results[payments_per_quarter] ),
+			    REMOVEFILTERS ( model_results ),
+			    model_results[method] = "States, shop payments",
+			    model_results[item] = "Next merchant"
+			),
+			    CALCULATE (
+			    SUM ( model_results[payments_per_quarter] ),
+			    REMOVEFILTERS ( model_results ),
+			    model_results[method] = "States, shop payments",
+			    model_results[item] = "Next user"
+			)
+			)
+		formatString: 0.0"×"
+		displayFolder: 4 Decision
+		lineageTag: 7043daf5-370b-55a1-bcf7-b331fc0792b4
+
+	/// What one merchant costs compared with one user.
+	measure 'Cost Ratio' =
+			DIVIDE ( [Merchant Cost Value], [User Cost Value] )
+		formatString: 0.0"×"
+		displayFolder: 4 Decision
+		lineageTag: b461c5a2-4e17-5621-90a0-fad1ecba5180
+
+	/// Decides only when both methods agree.
+	measure Decision =
+			VAR ratio = [Cost Ratio]
+			VAR low = MIN ( [Break-even, District Method], [Break-even, State Method] )
+			VAR high = MAX ( [Break-even, District Method], [Break-even, State Method] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ratio < low, "Sign up merchants",
+			        ratio > high, "Gain users",
+			        "Run the pilot"
+			    )
+		displayFolder: 4 Decision
+		lineageTag: a790889c-7e98-5d93-ba9e-293d3d3bcaa8
+
+	column Placeholder
+		isHidden
+		lineageTag: e34725ac-80f1-57ab-bb5f-8f2f2da4389f
+		summarizeBy: none
+		sourceColumn: [Placeholder]
+
+	partition Measures = calculated
+		mode: import
+		source = ROW ( "Placeholder", BLANK () )
+

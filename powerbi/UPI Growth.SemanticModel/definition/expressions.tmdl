@@ -1,0 +1,6 @@
+/// Folder that holds the CSV files. Change this if the project is not in C:\upi-acceptance-gap.
+expression DataFolder = "C:\upi-acceptance-gap\powerbi\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: cf8e829d-aa4a-56a8-8a7b-8adf17a7b183
+
+	annotation PBI_ResultType = Text
+

@@ -1,0 +1,68 @@
+/// One row per calendar quarter.
+table dim_quarter
+	lineageTag: df271b5d-f5bb-54c8-9767-efdcb014f9b5
+	dataCategory: Time
+
+	column quarter_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9227e968-6d54-51b4-9950-d5c90e7a7e5a
+		summarizeBy: none
+		sourceColumn: quarter_id
+
+		annotation SummarizationSetBy = User
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: ca3531bc-9815-5226-aa1e-ec3ae0eec9fc
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = User
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 84462e9b-3afd-521f-9ded-3f703b2e0230
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = User
+
+	column quarter_label
+		dataType: string
+		lineageTag: 2596bb55-a45f-5071-a281-844e6e2c15b4
+		summarizeBy: none
+		sourceColumn: quarter_label
+		sortByColumn: quarter_id
+
+		annotation SummarizationSetBy = User
+
+	column quarter_start
+		dataType: dateTime
+		isKey
+		formatString: mmm yyyy
+		lineageTag: f309a1a1-241a-5753-b2b0-ddfe4d3de03c
+		summarizeBy: none
+		sourceColumn: quarter_start
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_quarter = m
+		mode: import
+		source =
+				let
+				    Folder = if Text.EndsWith(DataFolder, "\") then DataFolder else DataFolder & "\",
+				    Source = Csv.Document(File.Contents(Folder & "dim_quarter.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"quarter_id", "year", "quarter", "quarter_start"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"quarter_id", Int64.Type}, {"year", Int64.Type}, {"quarter", Int64.Type}, {"quarter_label", type text}, {"quarter_start", type date}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
